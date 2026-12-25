@@ -21,10 +21,13 @@ class VeinminerPlusTest {
         assertTrue(cfg.alwaysOres);
         assertTrue(cfg.hideCrosshairIcon);
         assertTrue(cfg.showToastNotifications);
-        assertFalse(cfg.hasEnabledPreset());
+        assertTrue(cfg.isOffSelected());
+        assertEquals(VeinminerPlusConfig.OFF_PRESET_ID, cfg.activePresetId);
+        assertTrue(cfg.hasEnabledPreset());
 
         PresetEntry p2x2 = cfg.findPreset("vmp_2x2");
         assertNotNull(p2x2);
+        assertEquals("minecraft:iron_pickaxe", p2x2.icon);
         assertEquals(PatternType.TUNNEL, p2x2.type);
         assertEquals(2, p2x2.width);
         assertEquals(2, p2x2.height);
@@ -34,6 +37,17 @@ class VeinminerPlusTest {
         PatternConfig vmCfg = p2x2.toPatternConfig();
         assertTrue(vmCfg.getWhitelist().isEmpty());
         assertTrue(vmCfg.getCombine());
+
+        PresetEntry p3x3 = cfg.findPreset("vmp_3x3_tunnel");
+        assertNotNull(p3x3);
+        assertEquals(PatternType.FLAT, p3x3.type);
+        assertEquals(2, p3x3.depth);
+        assertEquals(BlockFilterMode.EVERYTHING, p3x3.filter);
+
+        PresetEntry sameBlock = cfg.findPreset("vmp_same_block");
+        assertNotNull(sameBlock);
+        assertEquals(PatternType.NORMAL, sameBlock.type);
+        assertTrue(sameBlock.depth >= 100, "NORMAL veinmine must not be capped at depth 1");
     }
 
     @Test

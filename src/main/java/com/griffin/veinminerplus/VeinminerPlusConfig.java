@@ -19,6 +19,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public final class VeinminerPlusConfig {
+    public static final String OFF_PRESET_ID = "vmp_off";
+    public static final PatternConfig OFF_PATTERN = new PatternConfig(
+            OFF_PRESET_ID, true, PatternType.NORMAL, 0xFF5555, 1, 1, false, List.of(), false
+    );
+
     private static final Logger LOGGER = LoggerFactory.getLogger("veinminer_plus");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
@@ -29,7 +34,8 @@ public final class VeinminerPlusConfig {
     public boolean requireCrouch = false;
     public boolean hideCrosshairIcon = true;
     public boolean showToastNotifications = true;
-    public String activePresetId = "vmp_2x2";
+    public String activePresetId = OFF_PRESET_ID;
+    public String lastNonOffPresetId = "vmp_2x2";
     public List<PresetEntry> presets = defaultPresets();
 
     public enum BlockFilterMode {
@@ -74,11 +80,13 @@ public final class VeinminerPlusConfig {
         public int depth;
         public boolean stairsUp;
         public BlockFilterMode filter;
+        public String icon;
 
         public PresetEntry() {}
 
         public PresetEntry(String id, String name, boolean enabled, PatternType type,
-                           int width, int height, int depth, boolean stairsUp, BlockFilterMode filter) {
+                           int width, int height, int depth, boolean stairsUp,
+                           BlockFilterMode filter, String icon) {
             this.id = id;
             this.name = name;
             this.enabled = enabled;
@@ -88,6 +96,7 @@ public final class VeinminerPlusConfig {
             this.depth = depth;
             this.stairsUp = stairsUp;
             this.filter = filter;
+            this.icon = icon;
         }
 
         public PatternConfig toPatternConfig() {
@@ -108,14 +117,27 @@ public final class VeinminerPlusConfig {
 
     public static List<PresetEntry> defaultPresets() {
         List<PresetEntry> list = new ArrayList<>();
-        list.add(new PresetEntry("vmp_2x2", "2x2 Wall", false, PatternType.TUNNEL, 2, 2, 1, false, BlockFilterMode.EVERYTHING));
-        list.add(new PresetEntry("vmp_3x3_tunnel", "3x3 Tunnel", false, PatternType.TUNNEL, 3, 3, 1, false, BlockFilterMode.STONE_AND_NETHER));
-        list.add(new PresetEntry("vmp_1x2_strip", "1x2 Strip Mine", false, PatternType.TUNNEL, 1, 2, 4, false, BlockFilterMode.STONE_AND_NETHER));
-        list.add(new PresetEntry("vmp_stairs_down", "Staircase Down", false, PatternType.STAIRS, 2, 2, 3, false, BlockFilterMode.STONE_AND_NETHER));
-        list.add(new PresetEntry("vmp_stairs_up", "Staircase Up", false, PatternType.STAIRS, 2, 2, 3, true, BlockFilterMode.STONE_AND_NETHER));
-        list.add(new PresetEntry("vmp_flatten", "Flatten 3x3", false, PatternType.FLAT, 3, 3, 1, false, BlockFilterMode.DIRT_AND_SAND));
-        list.add(new PresetEntry("vmp_same_block", "Same-Block Vein", false, PatternType.NORMAL, 1, 1, 1, false, BlockFilterMode.EVERYTHING));
+        list.add(new PresetEntry("vmp_2x2", "2x2 Wall", true, PatternType.TUNNEL, 2, 2, 1, false, BlockFilterMode.EVERYTHING, "minecraft:iron_pickaxe"));
+        list.add(new PresetEntry("vmp_3x3_tunnel", "3x3 Slice", true, PatternType.FLAT, 3, 3, 2, false, BlockFilterMode.EVERYTHING, "minecraft:diamond_pickaxe"));
+        list.add(new PresetEntry("vmp_1x2_strip", "1x2 Strip Mine", false, PatternType.TUNNEL, 1, 2, 8, false, BlockFilterMode.STONE_AND_NETHER, "minecraft:deepslate"));
+        list.add(new PresetEntry("vmp_stairs_down", "Staircase Down", false, PatternType.STAIRS, 2, 2, 8, false, BlockFilterMode.STONE_AND_NETHER, "minecraft:cobblestone_stairs"));
+        list.add(new PresetEntry("vmp_stairs_up", "Staircase Up", false, PatternType.STAIRS, 2, 2, 8, true, BlockFilterMode.STONE_AND_NETHER, "minecraft:oak_stairs"));
+        list.add(new PresetEntry("vmp_flatten", "Flatten 3x3", false, PatternType.FLAT, 3, 3, 1, false, BlockFilterMode.DIRT_AND_SAND, "minecraft:iron_shovel"));
+        list.add(new PresetEntry("vmp_same_block", "Same-Block Vein", false, PatternType.NORMAL, 1, 1, 100, false, BlockFilterMode.EVERYTHING, "minecraft:glowstone"));
         return list;
+    }
+
+    private static String defaultIconFor(String id) {
+        return switch (id != null ? id : "") {
+            case "vmp_2x2" -> "minecraft:iron_pickaxe";
+            case "vmp_3x3_tunnel" -> "minecraft:diamond_pickaxe";
+            case "vmp_1x2_strip" -> "minecraft:deepslate";
+            case "vmp_stairs_down" -> "minecraft:cobblestone_stairs";
+            case "vmp_stairs_up" -> "minecraft:oak_stairs";
+            case "vmp_flatten" -> "minecraft:iron_shovel";
+            case "vmp_same_block" -> "minecraft:glowstone";
+            default -> "minecraft:iron_pickaxe";
+        };
     }
 
     private static Path defaultPath() {
@@ -145,13 +167,17 @@ public final class VeinminerPlusConfig {
                         if (p.filter == null) p.filter = BlockFilterMode.EVERYTHING;
                         if (p.type == null) p.type = PatternType.TUNNEL;
                         if (p.depth < 1) p.depth = 1;
+                        if (p.type != PatternType.NORMAL && p.depth > 16) p.depth = 1;
                         if (p.width < 1) p.width = 1;
                         if (p.height < 1) p.height = 1;
+                        if (p.icon == null || p.icon.isEmpty()) p.icon = defaultIconFor(p.id);
+                    }
+                    if (loaded.activePresetId == null || loaded.activePresetId.isEmpty()) {
+                        loaded.activePresetId = OFF_PRESET_ID;
                     }
                     return loaded;
                 }
             } catch (Exception e) {
-                // Keep the user's broken file intact on disk instead of overwriting it
                 LOGGER.error("Failed to read {}; using defaults in memory", path, e);
                 return new VeinminerPlusConfig();
             }
@@ -173,6 +199,10 @@ public final class VeinminerPlusConfig {
         } catch (IOException e) {
             LOGGER.error("Failed to save {}", path, e);
         }
+    }
+
+    public boolean isOffSelected() {
+        return OFF_PRESET_ID.equals(activePresetId) || findEnabledPreset(activePresetId) == null;
     }
 
     public boolean hasEnabledPreset() {
@@ -197,44 +227,57 @@ public final class VeinminerPlusConfig {
         return null;
     }
 
+    public PresetEntry findEnabledPreset(String id) {
+        PresetEntry p = findPreset(id);
+        return (p != null && p.enabled) ? p : null;
+    }
+
     /**
-     * Pushes our presets into veinminer-client's ClientPatternConfig and syncs them to the server.
+     * Pushes Off (barrier icon) + all user presets with icons into veinminer-client and syncs to server.
      */
     public void syncToVeinminerClient() {
         AlwaysOnController.reset();
         try {
             ClientPatternSettings vmSettings = ClientPatternConfig.INSTANCE.getSettings();
+            vmSettings.setShowShortcutHint(false);
+
             List<PatternConfig> patterns = vmSettings.getPatterns();
             Map<String, String> names = vmSettings.getNames();
+            Map<String, String> icons = vmSettings.getIcons();
 
             patterns.clear();
             names.clear();
+            icons.clear();
 
-            PresetEntry selected = findPreset(activePresetId);
-            if (selected == null || !selected.enabled) {
-                selected = firstEnabledPreset();
-                activePresetId = selected != null ? selected.id : "";
-            }
+            // Pinned "Off" slot at index 0 with Barrier icon
+            patterns.add(OFF_PATTERN);
+            names.put(OFF_PRESET_ID, "Off");
+            icons.put(OFF_PRESET_ID, "minecraft:barrier");
 
             for (PresetEntry p : presets) {
                 patterns.add(p.toPatternConfig());
                 names.put(p.id, p.name);
+                icons.put(p.id, p.icon != null && !p.icon.isEmpty() ? p.icon : defaultIconFor(p.id));
             }
 
+            PresetEntry selected = OFF_PRESET_ID.equals(activePresetId) ? null : findEnabledPreset(activePresetId);
             if (selected != null) {
+                int effectiveDepth = selected.type == PatternType.NORMAL
+                        ? AlwaysOnController.fullVeinDepth()
+                        : selected.depth;
                 PatternConfig selCfg = selected.toPatternConfig();
                 vmSettings.setSelectedPatternId(selected.id);
-                vmSettings.setSelectedDepth(selected.depth);
+                vmSettings.setSelectedDepth(effectiveDepth);
                 NetworkManager.INSTANCE.setSelectedPattern(selCfg);
-                NetworkManager.INSTANCE.setSelectedDepth(selected.depth);
-                ShapeRouletteOverlay.INSTANCE.syncTo(selCfg, selected.depth);
-            } else if (!patterns.isEmpty()) {
-                // Keep NetworkManager.selectedPattern initialized (it is a Kotlin lateinit var)
-                PatternConfig fallback = patterns.getFirst();
-                vmSettings.setSelectedPatternId(fallback.getId());
+                NetworkManager.INSTANCE.setSelectedDepth(effectiveDepth);
+                ShapeRouletteOverlay.INSTANCE.syncTo(selCfg, effectiveDepth);
+            } else {
+                activePresetId = OFF_PRESET_ID;
+                vmSettings.setSelectedPatternId(OFF_PRESET_ID);
                 vmSettings.setSelectedDepth(1);
-                NetworkManager.INSTANCE.setSelectedPattern(fallback);
+                NetworkManager.INSTANCE.setSelectedPattern(OFF_PATTERN);
                 NetworkManager.INSTANCE.setSelectedDepth(1);
+                ShapeRouletteOverlay.INSTANCE.syncTo(OFF_PATTERN, 1);
             }
 
             ClientPatternConfig.INSTANCE.save();

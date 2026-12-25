@@ -113,6 +113,13 @@ public final class AlwaysOnController {
         return true;
     }
 
+    /** Full BFS depth for Normal veinmining (trees, giant mushrooms, ores) so it breaks the whole vein up to maxChain. */
+    public static int fullVeinDepth() {
+        VeinminerSettings server = NetworkManager.INSTANCE.getSettings();
+        int maxChain = server != null ? server.getMaxChain() : 100;
+        return Math.max(100, maxChain);
+    }
+
     public static void enterAlwaysOn(PatternConfig alwaysPattern) {
         if (!usingAlwaysOn) {
             try {
@@ -128,7 +135,7 @@ public final class AlwaysOnController {
         if (!alwaysPattern.getId().equals(activeAlwaysOnId)) {
             activeAlwaysOnId = alwaysPattern.getId();
             NetworkManager.INSTANCE.setSelectedPattern(alwaysPattern);
-            NetworkManager.INSTANCE.setSelectedDepth(1);
+            NetworkManager.INSTANCE.setSelectedDepth(fullVeinDepth());
         }
     }
 
