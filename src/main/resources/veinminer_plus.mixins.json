@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.griffin.veinminerplus.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "HUDRendererMixin",
+    "KeyBindManagerMixin",
+    "NetworkManagerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

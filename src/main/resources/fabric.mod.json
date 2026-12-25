@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "veinminer_plus",
+  "version": "${version}",
+  "name": "Veinminer Plus",
+  "description": "Cleaner Veinminer client experience: Always-On trees, mushrooms & ores, top-right toast notifications, and a simple settings & preset UI.",
+  "authors": [
+    "Griffin"
+  ],
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.griffin.veinminerplus.VeinminerPlusClient"
+    ]
+  },
+  "mixins": [
+    "veinminer_plus.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.19.0",
+    "minecraft": "~26.4",
+    "java": ">=25",
+    "fabric-api": "*",
+    "veinminer_client": ">=2.14.0"
+  }
+}
